@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loulou61 Live Mobile</title>
+<meta name="theme-color" content="#1b120c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loulou61 Live">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#1b120c;--card:#2a1d14;--card2:#352418;--line:#5a3c28;--ink:#fff3dc;--mute:#cdb79a;--gold:#ffd25a;--red:#d3201a;--green:#3fbf6a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+header{display:flex;gap:12px;align-items:center;padding:14px 16px 8px}
+header img{width:52px;height:52px;border-radius:14px}
+header h1{margin:0;font-size:22px;letter-spacing:.5px}header h1 span{color:var(--red)}
+header small{color:var(--mute);display:block}
+#state{margin-left:auto;font-size:13px;padding:6px 10px;border-radius:999px;background:var(--card2);white-space:nowrap}
+#state.on{background:#16391f;color:#9cf0b5}#state.wait{background:#3d300f;color:var(--gold)}#state.err{background:#421616;color:#ffb3b3}
+main{padding:0 12px}
+section{display:none}section.show{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card h2{margin:0 0 10px;font-size:18px}
+label{display:block;margin:8px 0;color:var(--mute);font-size:14px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;font:16px system-ui;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#140d09;color:var(--ink);margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle;accent-color:var(--gold);margin-right:6px}
+.check{color:var(--ink);font-size:15px}
+button{font:600 15px system-ui;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:#ff5a4f;color:#fff;width:100%;font-size:17px}
+button.gold{background:var(--gold);border-color:var(--gold);color:#2a1700}
+button.small{min-height:36px;padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.grid3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--card2);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--gold)}.stat small{color:var(--mute);font-size:12px}
+#feed{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto}
+#feed li{padding:8px 10px;border-bottom:1px solid #3b2919;font-size:15px;overflow-wrap:anywhere}
+#feed li b{color:var(--gold)}#feed li.gift{background:#3a2610}#feed li.follow{background:#16301e}#feed li.share{background:#1a2638}
+#alert{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:linear-gradient(135deg,#d3201a,#8f1410);border:2px solid var(--gold);border-radius:18px;padding:14px 16px;box-shadow:0 10px 40px #000a;transform:translateY(-160%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);display:flex;gap:12px;align-items:center}
+#alert.show{transform:none}
+#alert .ico{font-size:40px}#alert b{display:block;font-size:19px}#alert span{font-size:15px;color:#ffe9c4}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#120b07;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:40}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mute);min-height:62px;font-size:13px}
+nav button.act{color:var(--gold);background:#22160e}
+nav button i{display:block;font-style:normal;font-size:22px}
+.ev{border-top:1px solid #3b2919;padding-top:10px;margin-top:10px}
+.ev:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.ev h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:6px}
+.hint{color:var(--mute);font-size:13px;margin:6px 0}
+.rule{background:var(--card2);border-radius:12px;padding:10px;margin:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b07;padding:10px;border-radius:10px;max-height:240px;overflow:auto}
+#audioBtn.ok{background:#16391f;border-color:var(--green)}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>LOULOU<span>61</span></h1><small>Live Mobile</small></div>
+  <div id="state">Déconnecté</div>
+</header>
+
+<div id="alert" aria-live="polite"><div class="ico" id="aIco">🎁</div><div><b id="aTitle"></b><span id="aText"></span></div></div>
+
+<main>
+<!-- ============ LIVE ============ -->
+<section id="tab-live" class="show">
+  <div class="card">
+    <label>Ton pseudo TikTok
+      <input type="text" id="user" placeholder="pseudo sans @" autocomplete="off" autocapitalize="off">
+    </label>
+    <div class="row" style="margin-top:10px">
+      <button id="audioBtn" type="button">🔊 Activer le son</button>
+      <button id="connectBtn" type="button" class="main">▶ Connecter mon live</button>
+    </div>
+    <p class="hint" id="hintKey"></p>
+  </div>
+  <div class="grid3">
+    <div class="stat"><b id="sLikes">0</b><small>❤️ likes</small></div>
+    <div class="stat"><b id="sFollows">0</b><small>➕ follows</small></div>
+    <div class="stat"><b id="sGifts">0</b><small>🎁 cadeaux</small></div>
+    <div class="stat"><b id="sViewers">0</b><small>👀 en direct</small></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Événements</h2>
+      <button class="small" id="muteBtn" type="button" style="flex:none">🔇 Pause TTS</button>
+      <button class="small" id="skipBtn" type="button" style="flex:none">⏭ Passer</button></div>
+    <ul id="feed"><li class="hint">Les commentaires, follows et cadeaux apparaîtront ici.</li></ul>
+  </div>
+</section>
+
+<!-- ============ TTS ============ -->
+<section id="tab-tts">
+  <div class="card">
+    <h2>🎙️ Lecture des commentaires (TTS)</h2>
+    <label>Qui est lu ?
+      <select id="ttsWho">
+        <option value="all">Tout le monde</option>
+        <option value="followers">Seulement les personnes qui me suivent</option>
+        <option value="none">Personne (TTS coupé)</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="ttsName">Lire le pseudo avant le commentaire</label>
+    <label class="check"><input type="checkbox" id="ttsSkipCmd">Ignorer les commentaires qui commencent par !</label>
+    <label class="check"><input type="checkbox" id="ttsSkipLinks">Ignorer les liens</label>
+    <label>Voix <select id="ttsVoice"><option value="">Voix française par défaut</option></select></label>
+    <label>Vitesse <b id="ttsRateV"></b><input type="range" id="ttsRate" min="0.6" max="1.8" step="0.05"></label>
+    <label>Hauteur <b id="ttsPitchV"></b><input type="range" id="ttsPitch" min="0.5" max="1.8" step="0.05"></label>
+    <label>Volume <b id="ttsVolV"></b><input type="range" id="ttsVol" min="0" max="1" step="0.05"></label>
+    <label>Longueur max d'un commentaire (caractères)<input type="number" id="ttsMax" min="20" max="400"></label>
+    <label>Mots interdits (séparés par des virgules) — le commentaire n'est pas lu
+      <input type="text" id="ttsBan" placeholder="ex : insulte1, insulte2"></label>
+    <button type="button" id="ttsTest" class="gold">▶ Tester la voix</button>
+  </div>
+</section>
+
+<!-- ============ SONS ============ -->
+<section id="tab-sons">
+  <div class="card">
+    <h2>🔔 Alertes et sons</h2>
+    <p class="hint">Dans les phrases, tu peux mettre {pseudo}, {cadeau}, {nombre} et {total}. Laisse vide pour ne rien dire.</p>
+    <div id="evList"></div>
+  </div>
+  <div class="card">
+    <h2>🎁 Un son par cadeau</h2>
+    <p class="hint">Un cadeau listé ici remplace le son « Cadeau » général. Écris le nom comme dans TikTok (Rose, Lion, Galaxy…). Le nom exact s'affiche dans les événements quand tu le reçois.</p>
+    <div id="giftRules"></div>
+    <button type="button" id="addRule">+ Ajouter un cadeau</button>
+  </div>
+  <div class="card">
+    <h2>🎵 Mes sons</h2>
+    <p class="hint">Importe tes MP3 depuis le téléphone. Ils restent enregistrés dans l'appli.</p>
+    <input type="file" id="soundFile" accept="audio/*" multiple hidden>
+    <button type="button" id="importBtn" class="gold">📂 Importer des sons</button>
+    <div id="mySounds"></div>
+  </div>
+</section>
+
+<!-- ============ REGLAGES ============ -->
+<section id="tab-set">
+  <div class="card">
+    <h2>🔑 Connexion</h2>
+    <label>Clé Euler Stream (gratuite, sur eulerstream.com)
+      <input type="password" id="key" placeholder="colle ta clé ici" autocomplete="off"></label>
+    <p class="hint">Chaque personne doit utiliser <b>sa propre clé</b>. Elle reste uniquement sur ce téléphone. Ne la partage pas.</p>
+    <label class="check"><input type="checkbox" id="keepAwake">Garder l'écran allumé pendant le live</label>
+    <label class="check"><input type="checkbox" id="autoRe">Reconnexion automatique</label>
+  </div>
+  <div class="card">
+    <h2>💾 Sauvegarde</h2>
+    <div class="row">
+      <button type="button" id="copyCfg">📋 Copier mes réglages</button>
+      <button type="button" id="pasteCfg">📥 Coller des réglages</button>
+    </div>
+    <p class="hint">Pour donner tes réglages à un ami (sans ta clé ni tes sons importés).</p>
+    <textarea id="cfgBox" rows="3" hidden placeholder="colle les réglages ici puis appuie à nouveau sur Coller"></textarea>
+  </div>
+  <div class="card">
+    <h2>🛠️ Diagnostic</h2>
+    <p class="hint">Si quelque chose ne marche pas pendant un test, appuie sur « Copier le diagnostic » et envoie-le à Claude.</p>
+    <button type="button" id="copyDiag">📋 Copier le diagnostic</button>
+    <pre id="diag">Pas encore de données.</pre>
+  </div>
+  <p class="hint" style="text-align:center">Loulou61 Live Mobile v1.0</p>
+</section>
+</main>
+
+<nav>
+  <button type="button" data-tab="live" class="act"><i>📡</i>Live</button>
+  <button type="button" data-tab="tts"><i>🎙️</i>Voix</button>
+  <button type="button" data-tab="sons"><i>🔔</i>Sons</button>
+  <button type="button" data-tab="set"><i>⚙️</i>Réglages</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+
+/* ---------------- Réglages ---------------- */
+const LIB = {
+  cloche: 'Cloche', pop: 'Pop', fanfare: 'Fanfare', tada: 'Tada', pieces: 'Pièces',
+  alerte: 'Alerte', bulle: 'Bulle', laser: 'Laser', bisou: 'Bisou', tambour: 'Roulement'
+};
+const DEFAULTS = {
+  user: '', key: '', keepAwake: true, autoRe: true,
+  tts: { who: 'all', name: false, skipCmd: true, skipLinks: true, voice: '', rate: 1.05, pitch: 1, vol: 1, max: 150, ban: '' },
+  ev: {
+    follow: { on: true, sound: 'lib:fanfare', vol: .9, say: 'Merci {pseudo} pour le follow !' },
+    gift:   { on: true, sound: 'lib:tada', vol: .9, say: 'Merci {pseudo} pour {nombre} {cadeau} !' },
+    share:  { on: true, sound: 'lib:cloche', vol: .8, say: 'Merci {pseudo} pour le partage !' },
+    like:   { on: true, sound: 'lib:pop', vol: .7, say: '{total} likes, merci à tous !', every: 500 },
+    join:   { on: false, sound: 'lib:bulle', vol: .5, say: 'Bienvenue {pseudo}' },
+    chat:   { on: false, sound: 'lib:pop', vol: .4, say: '' }
+  },
+  gifts: [ { name: 'Rose', sound: 'lib:bisou', vol: .9, say: '' } ]
+};
+const EV_INFO = {
+  follow: ['➕', 'Nouveau follow'], gift: ['🎁', 'Cadeau (tous)'], share: ['🔁', 'Partage du live'],
+  like: ['❤️', 'Likes (palier)'], join: ['👋', 'Quelqu\'un arrive'], chat: ['💬', 'Chaque commentaire']
+};
+let S;
+const load = () => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('l61m') || '{}'); } catch {}
+  S = structuredClone(DEFAULTS);
+  Object.assign(S, saved, { tts: { ...DEFAULTS.tts, ...(saved.tts || {}) }, ev: {} });
+  for (const k in DEFAULTS.ev) S.ev[k] = { ...DEFAULTS.ev[k], ...((saved.ev || {})[k] || {}) };
+  if (!Array.isArray(S.gifts)) S.gifts = structuredClone(DEFAULTS.gifts);
+};
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('l61m', JSON.stringify(S)); } catch {} }, 250); };
+load();
+
+/* ---------------- Onglets ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('act', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('show', s.id === 'tab-' + b.dataset.tab));
+  scrollTo(0, 0);
+});
+
+/* ---------------- Audio ---------------- */
+let ctx = null, audioOk = false;
+const unlockAudio = async () => {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start();
+    if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+    audioOk = true; $('audioBtn').textContent = '🔊 Son activé'; $('audioBtn').classList.add('ok');
+  } catch (e) { toast('Son impossible : ' + e.message); }
+};
+$('audioBtn').onclick = () => { unlockAudio().then(() => audioOk && playSound('lib:cloche', .8)); };
+
+// Petite bibliothèque de sons fabriqués directement (pas de fichier à télécharger)
+const tone = (t0, f, d, type = 'sine', v = .3, f2) => {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.0008, t0 + d);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + .05);
+};
+let master;
+const noise = (t0, d, v = .3, hp = 1000) => {
+  const b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  f.type = 'highpass'; f.frequency.value = hp; s.buffer = b;
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t0);
+};
+const SYN = {
+  cloche: t => { tone(t, 880, 1.2, 'sine', .35); tone(t, 1760, .8, 'sine', .12); tone(t, 2640, .5, 'sine', .06); },
+  pop: t => tone(t, 300, .12, 'sine', .45, 1100),
+  bulle: t => { tone(t, 500, .1, 'sine', .3, 1400); tone(t + .12, 700, .1, 'sine', .25, 1800); },
+  pieces: t => { [0, .07, .14, .21].forEach((d, i) => tone(t + d, 1900 + i * 150, .25, 'square', .07)); },
+  fanfare: t => { [[523, 0, .16], [659, .16, .16], [784, .32, .16], [1047, .48, .6]].forEach(([f, d, l]) => { tone(t + d, f, l, 'sawtooth', .12); tone(t + d, f / 2, l, 'triangle', .15); }); },
+  tada: t => { tone(t, 392, .12, 'triangle', .25); [523, 659, 784, 1047].forEach(f => tone(t + .14, f, .9, 'triangle', .14)); noise(t + .14, .4, .08, 5000); },
+  alerte: t => { [0, .25, .5].forEach(d => tone(t + d, 980, .18, 'square', .1, 700)); },
+  laser: t => tone(t, 2200, .35, 'sawtooth', .12, 120),
+  bisou: t => { noise(t, .06, .35, 2500); tone(t + .02, 1400, .12, 'sine', .25, 600); tone(t + .2, 880, .5, 'sine', .15, 1320); },
+  tambour: t => { for (let i = 0; i < 16; i++) noise(t + i * .05, .05, .15 + i * .015, 300); tone(t + .85, 110, .6, 'sine', .5, 50); noise(t + .85, .5, .3, 3000); }
+};
+
+// Sons importés : rangés dans IndexedDB
+const DB = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('l61m-sons', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('s', mode); const st = t.objectStore('s'); const r = fn(st); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  return { all: () => tx('readonly', s => s.getAll()), put: o => tx('readwrite', s => s.put(o)), del: id => tx('readwrite', s => s.delete(id)) };
+})();
+let mySounds = []; const decoded = new Map();
+const refreshMySounds = async () => {
+  try { mySounds = (await DB.all()) || []; } catch { mySounds = []; }
+  $('mySounds').innerHTML = mySounds.length ? mySounds.map(s => `<div class="row rule"><span>🎵 ${esc(s.name)}</span>
+    <button class="small" type="button" data-play="my:${esc(s.id)}" style="flex:none">▶</button>
+    <button class="small" type="button" data-del="${esc(s.id)}" style="flex:none">🗑</button></div>`).join('')
+    : '<p class="hint">Aucun son importé pour l\'instant.</p>';
+  renderSoundsUI();
+};
+$('importBtn').onclick = () => $('soundFile').click();
+$('soundFile').onchange = async e => {
+  for (const f of e.target.files) {
+    if (f.size > 8e6) { toast(f.name + ' est trop lourd (8 Mo max)'); continue; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await DB.put({ id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 40), data: await f.arrayBuffer() });
+  }
+  e.target.value = ''; toast('Sons importés'); refreshMySounds();
+};
+$('mySounds').onclick = async e => {
+  const p = e.target.closest('[data-play]'), d = e.target.closest('[data-del]');
+  if (p) { if (!audioOk) await unlockAudio(); playSound(p.dataset.play, 1); }
+  if (d && confirmDel(d)) { await DB.del(d.dataset.del); decoded.delete(d.dataset.del); refreshMySounds(); }
+};
+const confirmDel = btn => { if (btn.dataset.sure) return true; btn.dataset.sure = 1; btn.textContent = 'Sûr ?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = '🗑'; }, 2500); return false; };
+
+let current = [];
+const playSound = async (ref, vol = 1) => {
+  if (!ref || ref === 'none' || !audioOk || !ctx) return;
+  try {
+    if (ctx.state !== 'running') await ctx.resume();
+    master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination);
+    const [kind, id] = ref.split(':');
+    if (kind === 'lib' && SYN[id]) return SYN[id](ctx.currentTime + .02);
+    if (kind === 'my') {
+      let buf = decoded.get(id);
+      if (!buf) { const s = mySounds.find(x => x.id === id); if (!s) return; buf = await ctx.decodeAudioData(s.data.slice(0)); decoded.set(id, buf); }
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(master); src.start();
+      current.push(src); src.onended = () => current = current.filter(x => x !== src);
+    }
+  } catch (e) { diagNote('Son : ' + e.message); }
+};
+const soundOptions = sel => `<option value="none"${sel === 'none' ? ' selected' : ''}>— Aucun son —</option>
+  <optgroup label="Sons Loulou61">${Object.entries(LIB).map(([k, n]) => `<option value="lib:${k}"${sel === 'lib:' + k ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>
+  ${mySounds.length ? `<optgroup label="Mes sons">${mySounds.map(s => `<option value="my:${esc(s.id)}"${sel === 'my:' + s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''}`;
+
+/* ---------------- Écran Sons ---------------- */
+const renderSoundsUI = () => {
+  $('evList').innerHTML = Object.keys(EV_INFO).map(k => { const e = S.ev[k], [ic, nm] = EV_INFO[k]; return `<div class="ev" data-ev="${k}">
+    <h3><input type="checkbox" data-f="on"${e.on ? ' checked' : ''}>${ic} ${nm}</h3>
+    ${k === 'like' ? `<label>Alerte tous les … likes<input type="number" data-f="every" min="10" step="10" value="${e.every}"></label>` : ''}
+    <div class="row"><select data-f="sound">${soundOptions(e.sound)}</select><button class="small" type="button" data-test="${k}" style="flex:none">▶ Tester</button></div>
+    <label>Volume<input type="range" data-f="vol" min="0" max="1" step="0.05" value="${e.vol}"></label>
+    <label>Phrase lue<input type="text" data-f="say" value="${esc(e.say)}"></label></div>`; }).join('');
+  $('giftRules').innerHTML = S.gifts.map((g, i) => `<div class="rule" data-gi="${i}">
+    <div class="row"><input type="text" data-g="name" value="${esc(g.name)}" placeholder="Nom du cadeau">
+    <button class="small" type="button" data-gtest="${i}" style="flex:none">▶</button>
+    <button class="small" type="button" data-gdel="${i}" style="flex:none">🗑</button></div>
+    <select data-g="sound">${soundOptions(g.sound)}</select>
+    <label>Volume<input type="range" data-g="vol" min="0" max="1" step="0.05" value="${g.vol}"></label>
+    <label>Phrase lue (vide = phrase « Cadeau » générale)<input type="text" data-g="say" value="${esc(g.say)}"></label></div>`).join('') || '<p class="hint">Aucun cadeau personnalisé.</p>';
+};
+$('evList').oninput = $('evList').onchange = e => {
+  const box = e.target.closest('[data-ev]'), f = e.target.dataset.f; if (!box || !f) return;
+  const ev = S.ev[box.dataset.ev];
+  ev[f] = e.target.type === 'checkbox' ? e.target.checked : (f === 'vol' || f === 'every') ? Number(e.target.value) : e.target.value;
+  save();
+};
+$('evList').onclick = async e => { const b = e.target.closest('[data-test]'); if (!b) return; if (!audioOk) await unlockAudio(); simulate(b.dataset.test); };
+$('giftRules').oninput = $('giftRules').onchange = e => {
+  const box = e.target.closest('[data-gi]'), f = e.target.dataset.g; if (!box || !f) return;
+  S.gifts[box.dataset.gi][f] = f === 'vol' ? Number(e.target.value) : e.target.value; save();
+};
+$('giftRules').onclick = async e => {
+  const t = e.target.closest('[data-gtest]'), d = e.target.closest('[data-gdel]');
+  if (t) { if (!audioOk) await unlockAudio(); const g = S.gifts[t.dataset.gtest]; handleGift({ nick: 'Testeur', uid: 'test', giftName: g.name || 'Cadeau', count: 1, test: true }); }
+  if (d && confirmDel(d)) { S.gifts.splice(d.dataset.gdel, 1); save(); renderSoundsUI(); }
+};
+$('addRule').onclick = () => { S.gifts.push({ name: '', sound: 'lib:tada', vol: .9, say: '' }); save(); renderSoundsUI(); };
+
+/* ---------------- Écran Voix ---------------- */
+let ttsBound = false;
+const lbl = () => { const t = S.tts; $('ttsRateV').textContent = Number(t.rate).toFixed(2) + '×'; $('ttsPitchV').textContent = Number(t.pitch).toFixed(2); $('ttsVolV').textContent = Math.round(t.vol * 100) + ' %'; };
+const bindTTS = () => {
+  const t = S.tts;
+  $('ttsWho').value = t.who; $('ttsName').checked = t.name; $('ttsSkipCmd').checked = t.skipCmd; $('ttsSkipLinks').checked = t.skipLinks;
+  $('ttsRate').value = t.rate; $('ttsPitch').value = t.pitch; $('ttsVol').value = t.vol; $('ttsMax').value = t.max; $('ttsBan').value = t.ban;
+  lbl();
+  if (ttsBound) return; ttsBound = true;
+  const m = { ttsWho: 'who', ttsName: 'name', ttsSkipCmd: 'skipCmd', ttsSkipLinks: 'skipLinks', ttsRate: 'rate', ttsPitch: 'pitch', ttsVol: 'vol', ttsMax: 'max', ttsBan: 'ban', ttsVoice: 'voice' };
+  for (const id in m) $(id).addEventListener('input', e => {
+    const el = e.target; S.tts[m[id]] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? Number(el.value) : el.value;
+    lbl(); save();
+  });
+};
+const fillVoices = () => {
+  if (!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang));
+  const sel = $('ttsVoice'), keep = S.tts.voice;
+  sel.innerHTML = '<option value="">Voix française par défaut</option>' + v.map(x => `<option value="${esc(x.voiceURI)}">${esc(x.name)} (${esc(x.lang)})</option>`).join('');
+  sel.value = keep; if (sel.value !== keep) sel.value = '';
+};
+if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = fillVoices; fillVoices(); }
+$('ttsTest').onclick = async () => { if (!audioOk) await unlockAudio(); say('Salut, c\'est la voix de Loulou61 Live. Tout fonctionne !', true); };
+
+/* ---------------- TTS ---------------- */
+let ttsPaused = false; const queue = []; let speaking = false;
+const say = (text, force = false) => {
+  if (!text || !('speechSynthesis' in window) || (ttsPaused && !force)) return;
+  if (queue.length > 8) queue.shift(); // pas de retard énorme si le chat va trop vite
+  queue.push(text); next();
+};
+const next = () => {
+  if (speaking || !queue.length) return;
+  speaking = true;
+  const u = new SpeechSynthesisUtterance(queue.shift());
+  const voice = speechSynthesis.getVoices().find(v => v.voiceURI === S.tts.voice);
+  if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'fr-FR';
+  u.rate = S.tts.rate; u.pitch = S.tts.pitch; u.volume = S.tts.vol;
+  const done = () => { clearTimeout(guard); speaking = false; setTimeout(next, 120); };
+  const guard = setTimeout(done, 20000); // sécurité si le téléphone « oublie » de finir
+  u.onend = done; u.onerror = done;
+  try { speechSynthesis.resume(); } catch {}
+  speechSynthesis.speak(u);
+};
+$('muteBtn').onclick = () => { ttsPaused = !ttsPaused; $('muteBtn').textContent = ttsPaused ? '🔊 Reprendre' : '🔇 Pause TTS'; if (ttsPaused) { queue.length = 0; speechSynthesis.cancel(); } };
+$('skipBtn').onclick = () => { speechSynthesis.cancel(); current.forEach(s => { try { s.stop(); } catch {} }); };
+const fill = (tpl, d) => String(tpl || '').replace(/\{(pseudo|cadeau|nombre|total)\}/g, (_, k) => ({ pseudo: d.nick, cadeau: d.giftName, nombre: d.count, total: d.total })[k] ?? '');
+const cleanName = n => String(n || '').replace(/[_\.]+/g, ' ').replace(/[^\p{L}\p{N}\s'-]/gu, '').trim() || 'quelqu\'un';
+
+/* ---------------- Affichage ---------------- */
+const stats = { likes: 0, follows: 0, gifts: 0, viewers: 0 };
+const showStats = () => { $('sLikes').textContent = stats.likes.toLocaleString('fr'); $('sFollows').textContent = stats.follows; $('sGifts').textContent = stats.gifts; $('sViewers').textContent = stats.viewers; };
+let firstFeed = true;
+const feed = (cls, html) => {
+  const ul = $('feed'); if (firstFeed) { ul.innerHTML = ''; firstFeed = false; }
+  const li = document.createElement('li'); li.className = cls; li.innerHTML = html; ul.prepend(li);
+  while (ul.children.length > 120) ul.lastChild.remove();
+};
+const alertQ = []; let alertBusy = false;
+const popAlert = (ico, title, text) => { alertQ.push([ico, title, text]); if (alertQ.length > 6) alertQ.shift(); runAlert(); };
+const runAlert = () => {
+  if (alertBusy || !alertQ.length) return; alertBusy = true;
+  const [i, t, x] = alertQ.shift(); $('aIco').textContent = i; $('aTitle').textContent = t; $('aText').textContent = x;
+  $('alert').classList.add('show'); if (navigator.vibrate) try { navigator.vibrate(60); } catch {}
+  setTimeout(() => { $('alert').classList.remove('show'); setTimeout(() => { alertBusy = false; runAlert(); }, 400); }, 3200);
+};
+
+/* ---------------- Gestion des événements ---------------- */
+const followers = new Set(); const seenJoin = new Set();
+let lastLikeStep = 0;
+const fire = (k, d, ico, title, text) => {
+  const e = S.ev[k]; if (!e.on) return;
+  playSound(e.sound, e.vol);
+  if (title) popAlert(ico, title, text);
+  const t = fill(e.say, d); if (t) say(t, d.test);
+};
+const handleChat = d => {
+  feed('', `<b>${esc(d.nick)}</b> : ${esc(d.text)}`);
+  if (S.ev.chat.on) playSound(S.ev.chat.sound, S.ev.chat.vol);
+  const t = S.tts; let txt = String(d.text || '').trim();
+  if (!txt || t.who === 'none') return;
+  if (t.who === 'followers' && !(d.isFollower || followers.has(d.uid))) return;
+  if (t.skipCmd && txt.startsWith('!')) return;
+  if (t.skipLinks && /https?:\/\/|www\./i.test(txt)) return;
+  const ban = t.ban.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (ban.some(w => txt.toLowerCase().includes(w))) return;
+  if (txt.length > t.max) txt = txt.slice(0, t.max);
+  say(t.name ? `${cleanName(d.nick)} dit : ${txt}` : txt);
+};
+const handleFollow = d => {
+  if (!d.test && followers.has(d.uid)) return; followers.add(d.uid);
+  stats.follows++; showStats(); feed('follow', `➕ <b>${esc(d.nick)}</b> te suit !`);
+  fire('follow', { ...d, nick: cleanName(d.nick) }, '➕', 'Nouveau follow !', d.nick);
+};
+const handleShare = d => { feed('share', `🔁 <b>${esc(d.nick)}</b> a partagé le live`); fire('share', { ...d, nick: cleanName(d.nick) }, '🔁', 'Merci pour le partage !', d.nick); };
+const handleJoin = d => { if (seenJoin.has(d.uid)) return; seenJoin.add(d.uid); if (S.ev.join.on) { feed('', `👋 <b>${esc(d.nick)}</b> est arrivé`); fire('join', { ...d, nick: cleanName(d.nick) }); } };
+const handleLike = d => {
+  if (d.total) stats.likes = Math.max(stats.likes, d.total); else stats.likes += d.count || 0;
+  showStats();
+  const ev = S.ev.like, step = Math.max(10, ev.every || 500), reached = Math.floor(stats.likes / step);
+  if (d.test || (reached > lastLikeStep && lastLikeStep >= 0)) {
+    if (!d.test) lastLikeStep = reached;
+    const total = d.test ? step : reached * step;
+    feed('', `❤️ <b>${total.toLocaleString('fr')}</b> likes !`);
+    fire('like', { ...d, total }, '❤️', total.toLocaleString('fr') + ' likes !', 'Merci à tous');
+  }
+};
+const handleGift = d => {
+  stats.gifts += d.test ? 0 : (d.count || 1); showStats();
+  feed('gift', `🎁 <b>${esc(d.nick)}</b> envoie ${d.count > 1 ? d.count + ' × ' : ''}<b>${esc(d.giftName)}</b>${d.giftId ? ` <small>(id ${esc(d.giftId)})</small>` : ''}`);
+  const rule = S.gifts.find(g => g.name && (g.name.trim().toLowerCase() === String(d.giftName).toLowerCase() || g.name.trim() === String(d.giftId)));
+  const nd = { ...d, nick: cleanName(d.nick) };
+  if (!S.ev.gift.on && !rule) return;
+  if (rule) { playSound(rule.sound, rule.vol); const t = fill(rule.say || S.ev.gift.say, nd); if (t) say(t, d.test); popAlert('🎁', d.nick, `${d.count > 1 ? d.count + ' × ' : ''}${d.giftName}`); }
+  else fire('gift', nd, '🎁', d.nick, `${d.count > 1 ? d.count + ' × ' : ''}${d.giftName}`);
+};
+const simulate = k => {
+  const d = { nick: 'Testeur_61', uid: 'test', test: true };
+  if (k === 'follow') handleFollow(d); else if (k === 'share') handleShare(d);
+  else if (k === 'gift') handleGift({ ...d, giftName: 'Rose', count: 3 });
+  else if (k === 'like') handleLike({ ...d, count: 0 });
+  else if (k === 'join') { playSound(S.ev.join.sound, S.ev.join.vol); say(fill(S.ev.join.say, d), true); }
+  else if (k === 'chat') { playSound(S.ev.chat.sound, S.ev.chat.vol); say('Ceci est un commentaire de test', true); }
+};
+
+/* ---------------- Lecture des messages TikTok (Euler Stream) ---------------- */
+// Les noms de champs peuvent varier (camelCase / snake_case, versions) : on cherche large.
+const pick = (o, ...keys) => { for (const k of keys) { const v = k.split('.').reduce((a, p) => a == null ? a : a[p], o); if (v !== undefined && v !== null && v !== '') return v; } };
+const userOf = p => {
+  const u = pick(p, 'user', 'common.user', 'sender', 'fromUser', 'from_user') || {};
+  return {
+    uid: String(pick(u, 'userId', 'user_id', 'id', 'uniqueId', 'unique_id', 'displayId', 'display_id') || pick(p, 'userId', 'uniqueId') || Math.random()),
+    nick: String(pick(u, 'nickname', 'nickName', 'nick_name', 'uniqueId', 'unique_id', 'displayId', 'display_id') || pick(p, 'nickname', 'uniqueId') || 'Quelqu\'un'),
+    isFollower: Number(pick(u, 'followInfo.followStatus', 'follow_info.follow_status', 'followStatus') || 0) > 0 || !!pick(u, 'isFollower', 'is_follower')
+  };
+};
+const typeCount = {}; let lastRaw = '', notes = [], connInfo = '';
+const diagNote = m => { notes.push(new Date().toLocaleTimeString('fr') + ' ' + m); if (notes.length > 12) notes.shift(); renderDiag(); };
+const renderDiag = () => { $('diag').textContent = `Connexion : ${connInfo || '—'}\nTypes reçus : ${JSON.stringify(typeCount)}\nNotes :\n${notes.join('\n')}\nDernier message :\n${lastRaw}`; };
+const route = (type, p) => {
+  const t = String(type || '').toLowerCase();
+  typeCount[type] = (typeCount[type] || 0) + 1;
+  const u = userOf(p);
+  if (t.includes('chat')) return handleChat({ ...u, text: pick(p, 'comment', 'content', 'text') });
+  if (t.includes('gift')) {
+    const gType = Number(pick(p, 'giftType', 'gift_type', 'gift.type', 'giftDetails.giftType', 'gift_details.gift_type') || 0);
+    const end = pick(p, 'repeatEnd', 'repeat_end');
+    if (gType === 1 && (end === false || end === 0)) return; // série de cadeaux en cours : on attend la fin
+    return handleGift({ ...u, count: Number(pick(p, 'repeatCount', 'repeat_count', 'comboCount', 'combo_count') || 1),
+      giftName: String(pick(p, 'giftDetails.giftName', 'gift_details.gift_name', 'gift.name', 'giftName', 'gift_name', 'extendedGiftInfo.name') || 'Cadeau'),
+      giftId: pick(p, 'giftId', 'gift_id', 'gift.id') });
+  }
+  if (t.includes('like')) return handleLike({ ...u, count: Number(pick(p, 'likeCount', 'like_count', 'count') || 0), total: Number(pick(p, 'totalLikeCount', 'total_like_count', 'total', 'totalLikes') || 0) });
+  if (t.includes('follow')) return handleFollow(u);
+  if (t.includes('share')) return handleShare(u);
+  if (t.includes('social')) {
+    const disp = String(pick(p, 'displayType', 'display_type', 'common.displayText.key', 'common.display_text.key', 'label') || '').toLowerCase();
+    const action = Number(pick(p, 'action') || 0);
+    if (disp.includes('follow') || action === 1) return handleFollow(u);
+    if (disp.includes('share') || action === 3) return handleShare(u);
+    return;
+  }
+  if (t.includes('member')) return handleJoin(u);
+  if (t.includes('roomuserseq') || t.includes('viewer')) { const v = Number(pick(p, 'viewerCount', 'viewer_count', 'total', 'totalUser', 'total_user') || 0); if (v) { stats.viewers = v; showStats(); } return; }
+  if (t.includes('roomuser')) return;
+};
+const onPacket = raw => {
+  let data; try { data = JSON.parse(raw); } catch { diagNote('Message non lisible (pas du JSON)'); return; }
+  lastRaw = raw.slice(0, 1500);
+  const list = Array.isArray(data) ? data : Array.isArray(data.messages) ? data.messages : [data];
+  for (const m of list) {
+    const type = pick(m, 'type', 'method', 'event', 'name') || '?';
+    const p = pick(m, 'data', 'payload', 'message') || m;
+    try { route(type, typeof p === 'string' ? JSON.parse(p) : p); } catch (e) { diagNote('Erreur ' + type + ' : ' + e.message); }
+  }
+  renderDiag();
+};
+
+/* ---------------- Connexion ---------------- */
+let ws = null, wanted = false, retryT, wake = null;
+const setState = (cls, txt) => { const s = $('state'); s.className = cls; s.textContent = txt; connInfo = txt; renderDiag(); };
+const CLOSE = { 4404: ['wait', 'Pas encore en live… nouvel essai', 20000], 4005: ['', 'Live terminé', 0], 4401: ['err', 'Clé refusée', 0], 4403: ['err', 'Accès refusé (clé)', 0], 4429: ['wait', 'Trop de connexions, patiente…', 30000], 4400: ['err', 'Pseudo invalide', 0], 4555: ['wait', 'Reconnexion…', 3000], 4006: ['wait', 'Plus de nouvelles, reconnexion…', 4000] };
+const connect = () => {
+  const user = S.user.replace(/^@/, '').trim();
+  if (!user) { toast('Écris ton pseudo TikTok'); return; }
+  clearTimeout(retryT); if (ws) { ws.onclose = null; ws.close(); }
+  const url = 'wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent(user) + (S.key ? '&apiKey=' + encodeURIComponent(S.key.trim()) : '');
+  setState('wait', 'Connexion…');
+  try { ws = new WebSocket(url); } catch (e) { setState('err', 'Erreur : ' + e.message); return; }
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { setState('on', '🔴 En direct'); diagNote('Connecté à @' + user); };
+  ws.onmessage = ev => {
+    if (typeof ev.data === 'string') onPacket(ev.data);
+    else { typeCount['(binaire)'] = (typeCount['(binaire)'] || 0) + 1; diagNote('Message binaire reçu (' + ev.data.byteLength + ' octets)'); }
+  };
+  ws.onclose = ev => {
+    const [cls, txt, wait] = CLOSE[ev.code] || ['wait', 'Coupé (' + ev.code + '), reconnexion…', 5000];
+    diagNote('Fermé : code ' + ev.code + ' ' + (ev.reason || ''));
+    ws = null;
+    if (wanted && S.autoRe && wait) { setState(cls, txt); retryT = setTimeout(connect, wait); }
+    else { setState(cls || '', txt === 'Reconnexion…' ? 'Déconnecté' : txt); wanted = false; $('connectBtn').textContent = '▶ Connecter mon live'; releaseWake(); }
+  };
+  ws.onerror = () => diagNote('Erreur réseau');
+};
+const askWake = async () => { if (!S.keepAwake || !('wakeLock' in navigator)) return; try { wake = await navigator.wakeLock.request('screen'); } catch {} };
+const releaseWake = () => { try { wake && wake.release(); } catch {} wake = null; };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wanted) { askWake(); if (ctx) ctx.resume(); } });
+$('connectBtn').onclick = async () => {
+  if (wanted) { wanted = false; clearTimeout(retryT); if (ws) ws.close(1000); setState('', 'Déconnecté'); $('connectBtn').textContent = '▶ Connecter mon live'; releaseWake(); return; }
+  if (!audioOk) await unlockAudio();
+  wanted = true; lastLikeStep = -1; $('connectBtn').textContent = '⏹ Arrêter'; askWake(); connect();
+  // premier paquet de likes : on part du total actuel sans annoncer de palier
+  setTimeout(() => { if (lastLikeStep < 0) lastLikeStep = Math.floor(stats.likes / Math.max(10, S.ev.like.every || 500)); }, 4000);
+};
+
+/* ---------------- Réglages ---------------- */
+$('user').value = S.user; $('key').value = S.key; $('keepAwake').checked = S.keepAwake; $('autoRe').checked = S.autoRe;
+$('user').oninput = e => { S.user = e.target.value.replace(/^@/, '').trim(); save(); };
+$('key').oninput = e => { S.key = e.target.value.trim(); save(); hintKey(); };
+$('keepAwake').onchange = e => { S.keepAwake = e.target.checked; save(); };
+$('autoRe').onchange = e => { S.autoRe = e.target.checked; save(); };
+const hintKey = () => { $('hintKey').innerHTML = S.key ? '' : '⚠️ Pense à mettre ta clé Euler Stream dans <b>⚙️ Réglages</b>.'; };
+$('copyCfg').onclick = async () => {
+  const c = structuredClone(S); delete c.key; delete c.user;
+  c.gifts = c.gifts.map(g => ({ ...g, sound: g.sound.startsWith('my:') ? 'lib:tada' : g.sound }));
+  for (const k in c.ev) if (c.ev[k].sound.startsWith('my:')) c.ev[k].sound = DEFAULTS.ev[k].sound;
+  const txt = 'L61M:' + btoa(unescape(encodeURIComponent(JSON.stringify(c))));
+  try { await navigator.clipboard.writeText(txt); toast('Réglages copiés'); } catch { $('cfgBox').hidden = false; $('cfgBox').value = txt; toast('Copie le texte ci-dessous'); }
+};
+$('pasteCfg').onclick = () => {
+  const box = $('cfgBox');
+  if (box.hidden || !box.value.trim()) { box.hidden = false; box.value = ''; box.focus(); toast('Colle les réglages puis appuie encore sur Coller'); return; }
+  try {
+    const c = JSON.parse(decodeURIComponent(escape(atob(box.value.trim().replace(/^L61M:/, '')))));
+    localStorage.setItem('l61m', JSON.stringify({ ...c, key: S.key, user: S.user })); load(); bindAll(); box.hidden = true; toast('Réglages importés ✅');
+  } catch { toast('Ce texte n\'est pas valable'); }
+};
+$('copyDiag').onclick = async () => { renderDiag(); try { await navigator.clipboard.writeText($('diag').textContent); toast('Diagnostic copié'); } catch { toast('Sélectionne le texte et copie-le'); } };
+
+const bindAll = () => { bindTTS(); fillVoices(); renderSoundsUI(); hintKey(); };
+bindAll(); refreshMySounds(); showStats();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
