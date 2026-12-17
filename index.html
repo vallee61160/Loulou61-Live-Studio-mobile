@@ -63,15 +63,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
 .gchip .gi,.gt .gi{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:30px;border-radius:10px;background:#2a1d14;overflow:hidden}
 .gchip .gi img,.gt .gi img{width:100%;height:100%;object-fit:contain}
 .gchip span{flex:1;font-size:16px}.gchip small{color:var(--mute)}
-#gp{position:fixed;inset:0;z-index:70;background:#000b;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
-#gp.show{display:flex}
-#gpBox{background:var(--bg);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#gp{position:fixed;top:0;left:0;width:100%;height:100%;z-index:70;background:#000b;display:none;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#gp.show{display:block}
+#gpBox{background:var(--bg);border:1px solid var(--line);border-radius:18px;height:100%;overflow:hidden;position:relative}
 #gpHead{padding:12px;border-bottom:1px solid var(--line)}
 #gpHead .row{margin-bottom:8px}
-#gpTabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}#gpTabs button{flex:none;min-height:36px;padding:6px 12px;font-size:13px;border-radius:999px}
+#gpTabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}#gpTabs button{flex:none;min-height:36px;padding:6px 12px;font-size:13px;border-radius:999px}
 #gpTabs button.act{background:var(--gold);color:#2a1700;border-color:var(--gold)}
-#gpGrid{flex:1;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;align-content:start}
-.gt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;min-height:0;font-size:12px;font-weight:500;text-align:center;line-height:1.15}
+#gpGrid{position:absolute;left:0;right:0;bottom:0;top:var(--gph,230px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:112px;gap:8px;align-content:start}
+.gt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;height:112px;min-height:112px;font-size:12px;font-weight:500;text-align:center;line-height:1.15;overflow:hidden;word-break:break-word}
 .gt .gi{width:56px;height:56px;font-size:36px}
 .gt b{color:var(--gold);font-size:11px}
 .gt.real{border-color:#7a5a2e}
@@ -187,7 +187,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
     <button type="button" id="copyDiag">📋 Copier le diagnostic</button>
     <pre id="diag">Pas encore de données.</pre>
   </div>
-  <p class="hint" style="text-align:center">Loulou61 Live Mobile v1.1</p>
+  <p class="hint" style="text-align:center">Loulou61 Live Mobile v1.2</p>
 </section>
 </main>
 
@@ -424,9 +424,10 @@ const renderPicker = () => {
     return r || { name: c.n, icon: c.i };
   });
   let html = items.map((g, k) => `<button type="button" class="gt${g.img ? ' real' : ''}" data-k="${k}"><div class="gi">${g.img ? giftIcon(g) : esc(g.icon || iconFor(g.name))}</div>${esc(g.name)}${g.coins ? `<b>${g.coins} 🪙</b>` : ''}</button>`).join('');
-  if (!items.length) html = `<p class="hint" style="grid-column:1/-1">${gpTab === 'live' && !q ? 'Aucun cadeau reçu pour l\'instant. Les cadeaux que tu reçois en live s\'ajoutent ici avec leur vraie image. En attendant, regarde les autres onglets ou utilise 🎯 Capturer.' : 'Aucun cadeau trouvé.'}</p>`;
-  if (q) html += `<button type="button" class="gt" data-free="1" style="grid-column:1/-1;flex-direction:row;justify-content:center;min-height:44px">✏️ Utiliser le nom « ${esc($('gpSearch').value.trim())} »</button>`;
+  if (!items.length) html = `<p class="hint" style="grid-column:1/-1;grid-row:span 2">${gpTab === 'live' && !q ? 'Aucun cadeau reçu pour l\'instant. Les cadeaux que tu reçois en live s\'ajoutent ici avec leur vraie image. En attendant, regarde les autres onglets ou utilise 🎯 Capturer.' : 'Aucun cadeau trouvé.'}</p>`;
+  if (q) html += `<button type="button" class="gt" data-free="1" style="grid-column:1/-1;flex-direction:row;height:auto;min-height:56px">✏️ Utiliser le nom « ${esc($('gpSearch').value.trim())} »</button>`;
   $('gpGrid').innerHTML = html; $('gpGrid').scrollTop = 0;
+  $('gpBox').style.setProperty('--gph', $('gpHead').offsetHeight + 'px');
   $('gpGrid').onclick = e => {
     const b = e.target.closest('.gt'); if (!b) return;
     if (b.dataset.free) return choose({ name: $('gpSearch').value.trim() });
@@ -588,7 +589,7 @@ const userOf = p => {
 };
 const typeCount = {}; let lastRaw = '', notes = [], connInfo = '';
 const diagNote = m => { notes.push(new Date().toLocaleTimeString('fr') + ' ' + m); if (notes.length > 12) notes.shift(); renderDiag(); };
-const renderDiag = () => { $('diag').textContent = `Connexion : ${connInfo || '—'}\nTypes reçus : ${JSON.stringify(typeCount)}\nNotes :\n${notes.join('\n')}\nDernier message :\n${lastRaw}`; };
+const renderDiag = () => { $('diag').textContent = `Version : 1.2 · ${navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 90)}\nPseudo : @${S.user || '—'} · Clé : ${S.key ? 'oui (' + S.key.length + ' car.)' : 'NON'}\nConnexion : ${connInfo || '—'}\nTypes reçus : ${JSON.stringify(typeCount)}\nNotes :\n${notes.join('\n')}\nDernier message :\n${lastRaw}`; };
 const route = (type, p) => {
   const t = String(type || '').toLowerCase();
   typeCount[type] = (typeCount[type] || 0) + 1;
@@ -631,7 +632,7 @@ const onPacket = raw => {
 };
 
 /* ---------------- Connexion ---------------- */
-let ws = null, wanted = false, retryT, wake = null;
+let ws = null, wanted = false, retryT, openT, wake = null, gotData = false;
 const setState = (cls, txt) => { const s = $('state'); s.className = cls; s.textContent = txt; connInfo = txt; renderDiag(); };
 const CLOSE = { 4404: ['wait', 'Pas encore en live… nouvel essai', 20000], 4005: ['', 'Live terminé', 0], 4401: ['err', 'Clé refusée', 0], 4403: ['err', 'Accès refusé (clé)', 0], 4429: ['wait', 'Trop de connexions, patiente…', 30000], 4400: ['err', 'Pseudo invalide', 0], 4555: ['wait', 'Reconnexion…', 3000], 4006: ['wait', 'Plus de nouvelles, reconnexion…', 4000] };
 const connect = () => {
@@ -642,14 +643,20 @@ const connect = () => {
   setState('wait', 'Connexion…');
   try { ws = new WebSocket(url); } catch (e) { setState('err', 'Erreur : ' + e.message); return; }
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { setState('on', '🔴 En direct'); diagNote('Connecté à @' + user); };
+  diagNote('Essai de connexion à @' + user + (S.key ? ' avec la clé (' + S.key.trim().length + ' caractères)' : ' SANS clé'));
+  const me = ws, t0 = Date.now();
+  clearTimeout(openT);
+  openT = setTimeout(() => { if (ws === me && me.readyState === 0) { diagNote('Aucune réponse du serveur après 15 s'); setState('err', 'Pas de réponse, nouvel essai…'); me.onclose = null; try { me.close(); } catch {} ws = null; if (wanted) retryT = setTimeout(connect, 5000); } }, 15000);
+  ws.onopen = () => { clearTimeout(openT); diagNote('Serveur joint en ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, en attente du live…'); setState('wait', 'Connecté, attente du live…'); };
   ws.onmessage = ev => {
+    if (!gotData) { gotData = true; setState('on', '🔴 En direct'); diagNote('Premières données reçues de TikTok'); }
     if (typeof ev.data === 'string') onPacket(ev.data);
     else { typeCount['(binaire)'] = (typeCount['(binaire)'] || 0) + 1; diagNote('Message binaire reçu (' + ev.data.byteLength + ' octets)'); }
   };
   ws.onclose = ev => {
     const [cls, txt, wait] = CLOSE[ev.code] || ['wait', 'Coupé (' + ev.code + '), reconnexion…', 5000];
-    diagNote('Fermé : code ' + ev.code + ' ' + (ev.reason || ''));
+    clearTimeout(openT); gotData = false;
+    diagNote('Fermé : code ' + ev.code + ' ' + (ev.reason || '') + ' → ' + (CLOSE[ev.code] ? CLOSE[ev.code][1] : 'inconnu'));
     ws = null;
     if (wanted && S.autoRe && wait) { setState(cls, txt); retryT = setTimeout(connect, wait); }
     else { setState(cls || '', txt === 'Reconnexion…' ? 'Déconnecté' : txt); wanted = false; $('connectBtn').textContent = '▶ Connecter mon live'; releaseWake(); }
