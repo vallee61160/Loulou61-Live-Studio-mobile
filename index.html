@@ -59,6 +59,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
 #audioBtn.ok{background:#16391f;border-color:var(--green)}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
+.gchip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#140d09;border:1px solid var(--line);padding:8px 10px}
+.gchip .gi,.gt .gi{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:30px;border-radius:10px;background:#2a1d14;overflow:hidden}
+.gchip .gi img,.gt .gi img{width:100%;height:100%;object-fit:contain}
+.gchip span{flex:1;font-size:16px}.gchip small{color:var(--mute)}
+#gp{position:fixed;inset:0;z-index:70;background:#000b;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#gp.show{display:flex}
+#gpBox{background:var(--bg);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#gpHead{padding:12px;border-bottom:1px solid var(--line)}
+#gpHead .row{margin-bottom:8px}
+#gpTabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}#gpTabs button{flex:none;min-height:36px;padding:6px 12px;font-size:13px;border-radius:999px}
+#gpTabs button.act{background:var(--gold);color:#2a1700;border-color:var(--gold)}
+#gpGrid{flex:1;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;align-content:start}
+.gt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;min-height:0;font-size:12px;font-weight:500;text-align:center;line-height:1.15}
+.gt .gi{width:56px;height:56px;font-size:36px}
+.gt b{color:var(--gold);font-size:11px}
+.gt.real{border-color:#7a5a2e}
+#gpCapture.on{background:#16391f;border-color:var(--green)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -132,7 +149,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
   </div>
   <div class="card">
     <h2>🎁 Un son par cadeau</h2>
-    <p class="hint">Un cadeau listé ici remplace le son « Cadeau » général. Écris le nom comme dans TikTok (Rose, Lion, Galaxy…). Le nom exact s'affiche dans les événements quand tu le reçois.</p>
+    <p class="hint">Un cadeau listé ici remplace le son « Cadeau » général. Touche la case du cadeau pour le choisir en image. Les cadeaux reçus pendant tes lives apparaissent avec leur vraie image TikTok.</p>
     <div id="giftRules"></div>
     <button type="button" id="addRule">+ Ajouter un cadeau</button>
   </div>
@@ -170,7 +187,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
     <button type="button" id="copyDiag">📋 Copier le diagnostic</button>
     <pre id="diag">Pas encore de données.</pre>
   </div>
-  <p class="hint" style="text-align:center">Loulou61 Live Mobile v1.0</p>
+  <p class="hint" style="text-align:center">Loulou61 Live Mobile v1.1</p>
 </section>
 </main>
 
@@ -181,6 +198,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#120b0
   <button type="button" data-tab="set"><i>⚙️</i>Réglages</button>
 </nav>
 <div id="toast"></div>
+<div id="gp" role="dialog" aria-modal="true" aria-label="Choisir un cadeau"><div id="gpBox">
+  <div id="gpHead">
+    <div class="row"><b style="flex:1;font-size:18px">🎁 Choisis le cadeau</b><button type="button" class="small" id="gpClose" style="flex:none">✕ Fermer</button></div>
+    <input type="text" id="gpSearch" placeholder="🔎 Chercher un cadeau…" autocomplete="off">
+    <button type="button" id="gpCapture" style="width:100%;margin-top:8px">🎯 Capturer : le prochain cadeau reçu en live sera choisi</button>
+    <div id="gpTabs"></div>
+  </div>
+  <div id="gpGrid"></div>
+</div></div>
 
 <script>
 {
@@ -336,7 +362,7 @@ const renderSoundsUI = () => {
     <label>Volume<input type="range" data-f="vol" min="0" max="1" step="0.05" value="${e.vol}"></label>
     <label>Phrase lue<input type="text" data-f="say" value="${esc(e.say)}"></label></div>`; }).join('');
   $('giftRules').innerHTML = S.gifts.map((g, i) => `<div class="rule" data-gi="${i}">
-    <div class="row"><input type="text" data-g="name" value="${esc(g.name)}" placeholder="Nom du cadeau">
+    <div class="row"><button type="button" class="gchip" data-gpick="${i}"><div class="gi">${giftIcon(g)}</div><span>${g.name ? esc(g.name) : '<small>Touche pour choisir le cadeau</small>'}</span><small>▾</small></button>
     <button class="small" type="button" data-gtest="${i}" style="flex:none">▶</button>
     <button class="small" type="button" data-gdel="${i}" style="flex:none">🗑</button></div>
     <select data-g="sound">${soundOptions(g.sound)}</select>
@@ -355,11 +381,68 @@ $('giftRules').oninput = $('giftRules').onchange = e => {
   S.gifts[box.dataset.gi][f] = f === 'vol' ? Number(e.target.value) : e.target.value; save();
 };
 $('giftRules').onclick = async e => {
+  const pk = e.target.closest('[data-gpick]'); if (pk) return openPicker(Number(pk.dataset.gpick));
   const t = e.target.closest('[data-gtest]'), d = e.target.closest('[data-gdel]');
   if (t) { if (!audioOk) await unlockAudio(); const g = S.gifts[t.dataset.gtest]; handleGift({ nick: 'Testeur', uid: 'test', giftName: g.name || 'Cadeau', count: 1, test: true }); }
   if (d && confirmDel(d)) { S.gifts.splice(d.dataset.gdel, 1); save(); renderSoundsUI(); }
 };
-$('addRule').onclick = () => { S.gifts.push({ name: '', sound: 'lib:tada', vol: .9, say: '' }); save(); renderSoundsUI(); };
+$('addRule').onclick = () => { S.gifts.push({ name: '', sound: 'lib:tada', vol: .9, say: '' }); save(); renderSoundsUI(); openPicker(S.gifts.length - 1); };
+
+/* ---------------- Choix du cadeau en image ---------------- */
+const CATALOG = [{"n": "Rose", "i": "🌹", "c": "Fleurs"}, {"n": "TikTok", "i": "🎵", "c": "Populaires"}, {"n": "Finger Heart", "i": "🫰", "c": "Coeurs"}, {"n": "Heart Me", "i": "💗", "c": "Coeurs"}, {"n": "Perfume", "i": "🧴", "c": "Objets"}, {"n": "Doughnut", "i": "🍩", "c": "Nourriture"}, {"n": "Cap", "i": "🧢", "c": "Objets"}, {"n": "GG", "i": "🏆", "c": "Populaires"}, {"n": "Galaxy", "i": "🌌", "c": "Prestige"}, {"n": "Lion", "i": "🦁", "c": "Animaux"}, {"n": "Universe", "i": "🌠", "c": "Prestige"}, {"n": "Panda", "i": "🐼", "c": "Animaux"}, {"n": "Love You", "i": "❤️", "c": "Coeurs"}, {"n": "Heart", "i": "❤️", "c": "Coeurs"}, {"n": "Love Balloon", "i": "🎈", "c": "Coeurs"}, {"n": "Hand Heart", "i": "🫶", "c": "Coeurs"}, {"n": "Heart Hands", "i": "🫶", "c": "Coeurs"}, {"n": "Finger Hearts", "i": "🫰", "c": "Coeurs"}, {"n": "Paper Crane", "i": "🕊️", "c": "Objets"}, {"n": "Ice Cream Cone", "i": "🍦", "c": "Nourriture"}, {"n": "Coffee", "i": "☕", "c": "Nourriture"}, {"n": "Corgi", "i": "🐕", "c": "Animaux"}, {"n": "Cat", "i": "🐈", "c": "Animaux"}, {"n": "Dog", "i": "🐕", "c": "Animaux"}, {"n": "Butterfly", "i": "🦋", "c": "Animaux"}, {"n": "Swan", "i": "🦢", "c": "Animaux"}, {"n": "Whale Diving", "i": "🐋", "c": "Animaux"}, {"n": "Dolphin", "i": "🐬", "c": "Animaux"}, {"n": "Dragon", "i": "🐉", "c": "Prestige"}, {"n": "Phoenix", "i": "🔥", "c": "Prestige"}, {"n": "Fireworks", "i": "🎆", "c": "Prestige"}, {"n": "Sports Car", "i": "🏎️", "c": "Véhicules"}, {"n": "Race Car", "i": "🏎️", "c": "Véhicules"}, {"n": "Motorcycle", "i": "🏍️", "c": "Véhicules"}, {"n": "Private Jet", "i": "✈️", "c": "Véhicules"}, {"n": "Jet Plane", "i": "✈️", "c": "Véhicules"}, {"n": "Yacht", "i": "🛥️", "c": "Véhicules"}, {"n": "Train", "i": "🚂", "c": "Véhicules"}, {"n": "Rocket", "i": "🚀", "c": "Véhicules"}, {"n": "Spaceship", "i": "🛸", "c": "Véhicules"}, {"n": "Castle", "i": "🏰", "c": "Prestige"}, {"n": "Crown", "i": "👑", "c": "Prestige"}, {"n": "Diamond", "i": "💎", "c": "Prestige"}, {"n": "Treasure Box", "i": "🎁", "c": "Objets"}, {"n": "Gift Box", "i": "🎁", "c": "Objets"}, {"n": "Confetti", "i": "🎊", "c": "Populaires"}, {"n": "Sunglasses", "i": "🕶️", "c": "Objets"}, {"n": "Hat", "i": "🎩", "c": "Objets"}, {"n": "Hat and Mustache", "i": "🥸", "c": "Objets"}, {"n": "Mic", "i": "🎤", "c": "Objets"}, {"n": "Music", "i": "🎶", "c": "Populaires"}, {"n": "Guitar", "i": "🎸", "c": "Objets"}, {"n": "Drum", "i": "🥁", "c": "Objets"}, {"n": "Football", "i": "⚽", "c": "Sports"}, {"n": "Basketball", "i": "🏀", "c": "Sports"}, {"n": "Tennis", "i": "🎾", "c": "Sports"}, {"n": "Trophy", "i": "🏆", "c": "Sports"}, {"n": "Medal", "i": "🏅", "c": "Sports"}, {"n": "Cake", "i": "🎂", "c": "Nourriture"}, {"n": "Birthday Cake", "i": "🎂", "c": "Nourriture"}, {"n": "Chocolate", "i": "🍫", "c": "Nourriture"}, {"n": "Pizza", "i": "🍕", "c": "Nourriture"}, {"n": "Popcorn", "i": "🍿", "c": "Nourriture"}, {"n": "Burger", "i": "🍔", "c": "Nourriture"}, {"n": "Watermelon", "i": "🍉", "c": "Nourriture"}, {"n": "Flower", "i": "🌸", "c": "Fleurs"}, {"n": "Flowers", "i": "💐", "c": "Fleurs"}, {"n": "Tulip", "i": "🌷", "c": "Fleurs"}, {"n": "Sunflower", "i": "🌻", "c": "Fleurs"}, {"n": "Bouquet", "i": "💐", "c": "Fleurs"}, {"n": "Rainbow", "i": "🌈", "c": "Nature"}, {"n": "Sun", "i": "☀️", "c": "Nature"}, {"n": "Moon", "i": "🌙", "c": "Nature"}, {"n": "Star", "i": "⭐", "c": "Nature"}, {"n": "Shooting Star", "i": "🌠", "c": "Nature"}, {"n": "Cloud", "i": "☁️", "c": "Nature"}, {"n": "Snowflake", "i": "❄️", "c": "Nature"}, {"n": "Tree", "i": "🌳", "c": "Nature"}, {"n": "Lucky Clover", "i": "🍀", "c": "Nature"}, {"n": "Magic Wand", "i": "🪄", "c": "Objets"}, {"n": "Game Controller", "i": "🎮", "c": "Objets"}, {"n": "Joystick", "i": "🕹️", "c": "Objets"}, {"n": "Balloons", "i": "🎈", "c": "Objets"}, {"n": "Bear", "i": "🐻", "c": "Animaux"}, {"n": "Tiger", "i": "🐯", "c": "Animaux"}, {"n": "Elephant", "i": "🐘", "c": "Animaux"}, {"n": "Unicorn", "i": "🦄", "c": "Animaux"}, {"n": "Owl", "i": "🦉", "c": "Animaux"}, {"n": "Penguin", "i": "🐧", "c": "Animaux"}, {"n": "Rabbit", "i": "🐰", "c": "Animaux"}, {"n": "Bee", "i": "🐝", "c": "Animaux"}, {"n": "Snail", "i": "🐌", "c": "Animaux"}, {"n": "Lollipop", "i": "🍭", "c": "Nourriture"}, {"n": "Cupcake", "i": "🧁", "c": "Nourriture"}, {"n": "Champagne", "i": "🥂", "c": "Objets"}];
+let seen = {}; try { seen = JSON.parse(localStorage.getItem('l61m-gifts') || '{}'); } catch {}
+const saveSeen = () => { try { localStorage.setItem('l61m-gifts', JSON.stringify(seen)); } catch {} };
+const rememberGift = d => {
+  if (!d.giftName || d.giftName === 'Cadeau') return;
+  const k = d.giftId ? 'id' + d.giftId : 'n' + d.giftName.toLowerCase();
+  const old = seen[k] || {};
+  seen[k] = { id: d.giftId || old.id || '', name: d.giftName, img: d.img || old.img || '', coins: d.coins || old.coins || 0, t: Date.now() };
+  saveSeen();
+};
+const iconFor = name => (CATALOG.find(c => c.n.toLowerCase() === String(name || '').toLowerCase()) || {}).i || '🎁';
+const giftIcon = g => g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('🎁'))">` : (g.name ? iconFor(g.name) : '➕');
+let gpIndex = -1, gpTab = 'live', capturing = false;
+const openPicker = i => {
+  gpIndex = i; $('gpSearch').value = '';
+  gpTab = Object.keys(seen).length ? 'live' : 'Tous';
+  $('gp').classList.add('show'); renderPicker();
+};
+const closePicker = () => { $('gp').classList.remove('show'); setCapture(false); };
+const setCapture = on => { capturing = on; $('gpCapture').classList.toggle('on', on); $('gpCapture').textContent = on ? '⏳ En attente du prochain cadeau… (touche pour annuler)' : '🎯 Capturer : le prochain cadeau reçu en live sera choisi'; };
+const renderPicker = () => {
+  const cats = ['live', 'Tous', ...new Set(CATALOG.map(c => c.c))];
+  $('gpTabs').innerHTML = cats.map(c => `<button type="button" data-cat="${esc(c)}" class="${c === gpTab ? 'act' : ''}">${c === 'live' ? '⭐ Reçus en live' : esc(c)}</button>`).join('');
+  const q = $('gpSearch').value.trim().toLowerCase();
+  let items;
+  const live = Object.values(seen).sort((a, b) => (a.coins || 0) - (b.coins || 0) || a.name.localeCompare(b.name));
+  if (q) {
+    const names = new Set(live.map(g => g.name.toLowerCase()));
+    items = [...live.filter(g => g.name.toLowerCase().includes(q)), ...CATALOG.filter(c => c.n.toLowerCase().includes(q) && !names.has(c.n.toLowerCase())).map(c => ({ name: c.n, icon: c.i }))];
+  } else if (gpTab === 'live') items = live;
+  else items = CATALOG.filter(c => gpTab === 'Tous' || c.c === gpTab).map(c => {
+    const r = live.find(g => g.name.toLowerCase() === c.n.toLowerCase());
+    return r || { name: c.n, icon: c.i };
+  });
+  let html = items.map((g, k) => `<button type="button" class="gt${g.img ? ' real' : ''}" data-k="${k}"><div class="gi">${g.img ? giftIcon(g) : esc(g.icon || iconFor(g.name))}</div>${esc(g.name)}${g.coins ? `<b>${g.coins} 🪙</b>` : ''}</button>`).join('');
+  if (!items.length) html = `<p class="hint" style="grid-column:1/-1">${gpTab === 'live' && !q ? 'Aucun cadeau reçu pour l\'instant. Les cadeaux que tu reçois en live s\'ajoutent ici avec leur vraie image. En attendant, regarde les autres onglets ou utilise 🎯 Capturer.' : 'Aucun cadeau trouvé.'}</p>`;
+  if (q) html += `<button type="button" class="gt" data-free="1" style="grid-column:1/-1;flex-direction:row;justify-content:center;min-height:44px">✏️ Utiliser le nom « ${esc($('gpSearch').value.trim())} »</button>`;
+  $('gpGrid').innerHTML = html; $('gpGrid').scrollTop = 0;
+  $('gpGrid').onclick = e => {
+    const b = e.target.closest('.gt'); if (!b) return;
+    if (b.dataset.free) return choose({ name: $('gpSearch').value.trim() });
+    const g = items[b.dataset.k]; choose({ name: g.name, id: g.id || '', img: g.img || '' });
+  };
+};
+const choose = g => {
+  const r = S.gifts[gpIndex]; if (!r) return;
+  r.name = g.name; r.id = g.id ? String(g.id) : ''; r.img = g.img || '';
+  save(); closePicker(); renderSoundsUI(); toast('Cadeau choisi : ' + g.name);
+};
+$('gpTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; gpTab = b.dataset.cat; $('gpSearch').value = ''; renderPicker(); };
+$('gpSearch').oninput = renderPicker;
+$('gpClose').onclick = closePicker;
+$('gp').onclick = e => { if (e.target.id === 'gp') closePicker(); };
+$('gpCapture').onclick = () => { if (!capturing && !wanted) toast('Connecte d\'abord ton live, puis demande à quelqu\'un d\'envoyer le cadeau'); setCapture(!capturing); };
 
 /* ---------------- Écran Voix ---------------- */
 let ttsBound = false;
@@ -470,9 +553,14 @@ const handleLike = d => {
   }
 };
 const handleGift = d => {
+  if (!d.test) {
+    rememberGift(d);
+    if (capturing && gpIndex >= 0) { choose({ name: d.giftName, id: d.giftId, img: d.img }); toast('🎯 Cadeau capturé : ' + d.giftName); }
+    else if ($('gp').classList.contains('show')) renderPicker();
+  }
   stats.gifts += d.test ? 0 : (d.count || 1); showStats();
-  feed('gift', `🎁 <b>${esc(d.nick)}</b> envoie ${d.count > 1 ? d.count + ' × ' : ''}<b>${esc(d.giftName)}</b>${d.giftId ? ` <small>(id ${esc(d.giftId)})</small>` : ''}`);
-  const rule = S.gifts.find(g => g.name && (g.name.trim().toLowerCase() === String(d.giftName).toLowerCase() || g.name.trim() === String(d.giftId)));
+  feed('gift', `${d.img && /^https:/.test(d.img) ? `<img src="${esc(d.img)}" alt="" referrerpolicy="no-referrer" style="width:26px;height:26px;vertical-align:middle;object-fit:contain">` : '🎁'} <b>${esc(d.nick)}</b> envoie ${d.count > 1 ? d.count + ' × ' : ''}<b>${esc(d.giftName)}</b>${d.giftId ? ` <small>(id ${esc(d.giftId)})</small>` : ''}`);
+  const rule = S.gifts.find(g => g.name && ((g.id && d.giftId && String(g.id) === String(d.giftId)) || g.name.trim().toLowerCase() === String(d.giftName).toLowerCase() || g.name.trim() === String(d.giftId)));
   const nd = { ...d, nick: cleanName(d.nick) };
   if (!S.ev.gift.on && !rule) return;
   if (rule) { playSound(rule.sound, rule.vol); const t = fill(rule.say || S.ev.gift.say, nd); if (t) say(t, d.test); popAlert('🎁', d.nick, `${d.count > 1 ? d.count + ' × ' : ''}${d.giftName}`); }
@@ -512,7 +600,9 @@ const route = (type, p) => {
     if (gType === 1 && (end === false || end === 0)) return; // série de cadeaux en cours : on attend la fin
     return handleGift({ ...u, count: Number(pick(p, 'repeatCount', 'repeat_count', 'comboCount', 'combo_count') || 1),
       giftName: String(pick(p, 'giftDetails.giftName', 'gift_details.gift_name', 'gift.name', 'giftName', 'gift_name', 'extendedGiftInfo.name') || 'Cadeau'),
-      giftId: pick(p, 'giftId', 'gift_id', 'gift.id') });
+      giftId: pick(p, 'giftId', 'gift_id', 'gift.id'),
+      img: String(pick(p, 'giftDetails.giftImage.giftPictureUrl', 'gift_details.gift_image.gift_picture_url', 'giftDetails.icon.urlList.0', 'gift_details.icon.url_list.0', 'gift.image.urlList.0', 'gift.image.url_list.0', 'gift.icon.urlList.0', 'gift.icon.url_list.0', 'giftPictureUrl', 'giftImage') || ''),
+      coins: Number(pick(p, 'giftDetails.diamondCount', 'gift_details.diamond_count', 'gift.diamondCount', 'gift.diamond_count', 'diamondCount') || 0) });
   }
   if (t.includes('like')) return handleLike({ ...u, count: Number(pick(p, 'likeCount', 'like_count', 'count') || 0), total: Number(pick(p, 'totalLikeCount', 'total_like_count', 'total', 'totalLikes') || 0) });
   if (t.includes('follow')) return handleFollow(u);

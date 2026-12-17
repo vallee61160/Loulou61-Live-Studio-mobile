@@ -1,5 +1,5 @@
 // Loulou61 Live Mobile - garde l'appli disponible et la met à jour toute seule.
-const CACHE = 'loulou61-mobile-v1';
+const CACHE = 'loulou61-mobile-v1.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
